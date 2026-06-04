@@ -413,32 +413,8 @@
   <span class="leg" style="font-size:10px;color:var(--text3)">카드를 끌어서 컬럼 이동 가능</span>
 </div>
 
-<!-- 긴급 배너 -->
-<div class="urgent">
-  <div class="urgent-header">
-    <span class="urgent-badge">⚡ 이번주 필수</span>
-    <span class="urgent-title">정주현 — 6/1–6/8 내 완료해야 W3 파트너 미팅 가능</span>
-    <span class="urgent-sub">W1 마감</span>
-  </div>
-  <div class="urgent-grid">
-    <div class="urgent-card">
-      <div class="urgent-card-title">📄 문서 작업</div>
-      <ul>
-        <li>파트너 소개서 초안 (수익구조·조건 포함, A4 2p)</li>
-        <li>초기 조건 확정 문서화 (보증금100+환경구축200, 가맹비면제)</li>
-        <li>계약서 초안 (프랜차이즈 조건·정산 방식)</li>
-      </ul>
-    </div>
-    <div class="urgent-card">
-      <div class="urgent-card-title">🏗️ 구조 정의</div>
-      <ul>
-        <li>환경구축 상세 구조 정의 (공간·기자재·배치)</li>
-        <li>수익구조표 완성</li>
-        <li>파트너 후보 리스트 장보길님과 통합·우선순위 확정</li>
-      </ul>
-    </div>
-  </div>
-</div>
+<!-- 긴급 배너 (JS로 동적 렌더) -->
+<div class="urgent" id="urgent-banner"></div>
 
 <!-- 섹션들 -->
 <div class="section-wrap" id="board-root"></div>
@@ -450,6 +426,29 @@
 
 <script>
 // ── 데이터 정의 ──
+// ── 날짜 유틸 ──
+// dateFrom, dateTo: 'YYYY-MM-DD' 형식. 해당 기간에 이번주가 겹치면 배너에 표시
+function d(str) { return new Date(str + 'T00:00:00'); }
+
+// 이번주 월~일 범위
+function getThisWeekRange() {
+  const now = new Date();
+  const day = now.getDay(); // 0=일
+  const mon = new Date(now); mon.setDate(now.getDate() - (day === 0 ? 6 : day - 1)); mon.setHours(0,0,0,0);
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6); sun.setHours(23,59,59,999);
+  return { mon, sun };
+}
+
+function isThisWeek(dateFrom, dateTo) {
+  const { mon, sun } = getThisWeekRange();
+  return d(dateFrom) <= sun && d(dateTo) >= mon;
+}
+
+function weekLabel(dateFrom, dateTo) {
+  const fmt = d => `${d.getMonth()+1}/${d.getDate()}`;
+  return `${fmt(new Date(dateFrom+'T00:00:00'))}–${fmt(new Date(dateTo+'T00:00:00'))}`;
+}
+
 const SECTIONS = [
   {
     id: 's1',
@@ -457,20 +456,20 @@ const SECTIONS = [
     note: '— 이 구간이 끝나야 모집 시작 가능',
     warning: '⚠ W2 말까지 문서·온보딩 패키지 미완성 시 W3 파트너 미팅 일정 자동 지연',
     cards: [
-      { id: 'c01', title: '파트너 소개서 초안 작성 (수익구조·조건 포함)', tag: 't-doc', tagName: '문서', week: 'W1', assignee: 'a-jh', assigneeName: '정주현', initCol: '진행중' },
-      { id: 'c02', title: '초기 파트너 조건 확정 문서화 (보증금100+환경구축200, 가맹비면제)', tag: 't-doc', tagName: '문서', week: 'W1', assignee: 'a-jh', assigneeName: '정주현', initCol: '진행중' },
-      { id: 'c03', title: '계약서 초안 작성 (프랜차이즈 조건·정산 방식)', tag: 't-doc', tagName: '문서', week: 'W1', assignee: 'a-jh', assigneeName: '정주현', initCol: '진행중' },
-      { id: 'c04', title: '환경구축 상세 구조 정의 (공간·기자재·배치·수익구조)', tag: 't-doc', tagName: '문서', week: 'W1', assignee: 'a-jh', assigneeName: '정주현', initCol: '진행중' },
-      { id: 'c05', title: '이사님 컨택 현황 공유 — 후보 리스트 통합 및 우선순위 확정', tag: 't-partner', tagName: '파트너', week: 'W2', assignee: 'a-both', assigneeName: '공동', initCol: '진행중' },
-      { id: 'c06', title: '온보딩 패키지 교육업체 문의 결과 확인', tag: 't-ops', tagName: '운영', week: 'W2', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c07', title: '슬라이서 프로파일·필라멘트 공급 기준 내부 확정', tag: 't-ops', tagName: '운영', week: 'W2', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c08', title: '주문 라우팅 방식 초안 (스토어→파트너 배분 기준)', tag: 't-ops', tagName: '운영', week: 'W2', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c09', title: '스토어 상품 등록 (틈틈이 · 목표 5종)', tag: 't-store', tagName: '스토어', week: 'W1-W2', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c10', title: '소개서·계약서·FAQ·수익구조표 최종 완성', tag: 't-doc', tagName: '문서', week: 'W2', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c11', title: '온보딩 체크리스트 완성 (교육 커리큘럼·환경구축 순서)', tag: 't-ops', tagName: '운영', week: 'W2', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c12', title: '파트너 모집 자료 (기존 버전) 보유', tag: 't-partner', tagName: '파트너', week: '-', assignee: 'a-jh', assigneeName: '정주현', initCol: '완료' },
-      { id: 'c13', title: '온보딩 교육업체 문의 발송', tag: 't-ops', tagName: '운영', week: '-', assignee: 'a-jh', assigneeName: '정주현', initCol: '완료' },
-      { id: 'c14', title: '네이버 스마트스토어 개설', tag: 't-store', tagName: '스토어', week: '-', assignee: 'a-jh', assigneeName: '정주현', initCol: '완료' },
+      { id: 'c01', title: '파트너 소개서 초안 작성 (수익구조·조건 포함)', tag: 't-doc', tagName: '문서', week: 'W1', dateFrom: '2026-06-02', dateTo: '2026-06-08', assignee: 'a-jh', assigneeName: '정주현', initCol: '진행중' },
+      { id: 'c02', title: '초기 파트너 조건 확정 문서화 (보증금100+환경구축200, 가맹비면제)', tag: 't-doc', tagName: '문서', week: 'W1', dateFrom: '2026-06-02', dateTo: '2026-06-08', assignee: 'a-jh', assigneeName: '정주현', initCol: '진행중' },
+      { id: 'c03', title: '계약서 초안 작성 (프랜차이즈 조건·정산 방식)', tag: 't-doc', tagName: '문서', week: 'W1', dateFrom: '2026-06-02', dateTo: '2026-06-08', assignee: 'a-jh', assigneeName: '정주현', initCol: '진행중' },
+      { id: 'c04', title: '환경구축 상세 구조 정의 (공간·기자재·배치·수익구조)', tag: 't-doc', tagName: '문서', week: 'W1', dateFrom: '2026-06-02', dateTo: '2026-06-08', assignee: 'a-jh', assigneeName: '정주현', initCol: '진행중' },
+      { id: 'c05', title: '이사님 컨택 현황 공유 — 후보 리스트 통합 및 우선순위 확정', tag: 't-partner', tagName: '파트너', week: 'W2', dateFrom: '2026-06-09', dateTo: '2026-06-15', assignee: 'a-both', assigneeName: '공동', initCol: '진행중' },
+      { id: 'c06', title: '온보딩 패키지 교육업체 문의 결과 확인', tag: 't-ops', tagName: '운영', week: 'W2', dateFrom: '2026-06-09', dateTo: '2026-06-15', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c07', title: '슬라이서 프로파일·필라멘트 공급 기준 내부 확정', tag: 't-ops', tagName: '운영', week: 'W2', dateFrom: '2026-06-09', dateTo: '2026-06-15', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c08', title: '주문 라우팅 방식 초안 (스토어→파트너 배분 기준)', tag: 't-ops', tagName: '운영', week: 'W2', dateFrom: '2026-06-09', dateTo: '2026-06-15', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c09', title: '스토어 상품 등록 (틈틈이 · 목표 5종)', tag: 't-store', tagName: '스토어', week: 'W1-W2', dateFrom: '2026-06-02', dateTo: '2026-06-15', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c10', title: '소개서·계약서·FAQ·수익구조표 최종 완성', tag: 't-doc', tagName: '문서', week: 'W2', dateFrom: '2026-06-09', dateTo: '2026-06-15', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c11', title: '온보딩 체크리스트 완성 (교육 커리큘럼·환경구축 순서)', tag: 't-ops', tagName: '운영', week: 'W2', dateFrom: '2026-06-09', dateTo: '2026-06-15', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c12', title: '파트너 모집 자료 (기존 버전) 보유', tag: 't-partner', tagName: '파트너', week: '-', dateFrom: '2026-06-01', dateTo: '2026-06-01', assignee: 'a-jh', assigneeName: '정주현', initCol: '완료' },
+      { id: 'c13', title: '온보딩 교육업체 문의 발송', tag: 't-ops', tagName: '운영', week: '-', dateFrom: '2026-06-01', dateTo: '2026-06-01', assignee: 'a-jh', assigneeName: '정주현', initCol: '완료' },
+      { id: 'c14', title: '네이버 스마트스토어 개설', tag: 't-store', tagName: '스토어', week: '-', dateFrom: '2026-06-01', dateTo: '2026-06-01', assignee: 'a-jh', assigneeName: '정주현', initCol: '완료' },
     ]
   },
   {
@@ -479,13 +478,13 @@ const SECTIONS = [
     note: '— 계약·교육·환경구축 완료가 목표',
     warning: '⚠ 6월 말 기준 파트너 최소 2명 계약 + 환경구축 완료 상태여야 7월 실운영 가능',
     cards: [
-      { id: 'c15', title: '정주현 라인 지인 3~5명 미팅 및 설득', tag: 't-partner', tagName: '파트너', week: 'W3', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c16', title: '장보길 라인 후보 미팅 진행', tag: 't-partner', tagName: '파트너', week: 'W3', assignee: 'a-dir', assigneeName: '장보길', initCol: '할 일' },
-      { id: 'c17', title: '1~2호 파트너 계약 완료', tag: 't-partner', tagName: '파트너', week: 'W3', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
-      { id: 'c18', title: '스토어 첫 주문 발생 유도 (지인 구매 요청)', tag: 't-store', tagName: '스토어', week: 'W3', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c19', title: '파트너 교육 1회차 (주문처리·품질기준·슬라이서)', tag: 't-ops', tagName: '운영', week: 'W4', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c20', title: '파트너 프린터 환경구축 지원 (P1S·AMS 세팅)', tag: 't-ops', tagName: '운영', week: 'W4', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c21', title: '3호 파트너 계약', tag: 't-partner', tagName: '파트너', week: 'W4', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
+      { id: 'c15', title: '정주현 라인 지인 3~5명 미팅 및 설득', tag: 't-partner', tagName: '파트너', week: 'W3', dateFrom: '2026-06-16', dateTo: '2026-06-22', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c16', title: '장보길 라인 후보 미팅 진행', tag: 't-partner', tagName: '파트너', week: 'W3', dateFrom: '2026-06-16', dateTo: '2026-06-22', assignee: 'a-dir', assigneeName: '장보길', initCol: '할 일' },
+      { id: 'c17', title: '1~2호 파트너 계약 완료', tag: 't-partner', tagName: '파트너', week: 'W3', dateFrom: '2026-06-16', dateTo: '2026-06-22', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
+      { id: 'c18', title: '스토어 첫 주문 발생 유도 (지인 구매 요청)', tag: 't-store', tagName: '스토어', week: 'W3', dateFrom: '2026-06-16', dateTo: '2026-06-22', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c19', title: '파트너 교육 1회차 (주문처리·품질기준·슬라이서)', tag: 't-ops', tagName: '운영', week: 'W4', dateFrom: '2026-06-23', dateTo: '2026-06-30', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c20', title: '파트너 프린터 환경구축 지원 (P1S·AMS 세팅)', tag: 't-ops', tagName: '운영', week: 'W4', dateFrom: '2026-06-23', dateTo: '2026-06-30', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c21', title: '3호 파트너 계약', tag: 't-partner', tagName: '파트너', week: 'W4', dateFrom: '2026-06-23', dateTo: '2026-06-30', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
     ]
   },
   {
@@ -493,11 +492,11 @@ const SECTIONS = [
     label: '7월 · 파트너 실운영 시작',
     note: '— 월 50만원 수익 목표 · 스토어 주문 파트너 라우팅',
     cards: [
-      { id: 'c22', title: '스토어 주문 → 파트너 라우팅 시작', tag: 't-ops', tagName: '운영', week: '7/1~', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c23', title: 'KPI 측정 시작 (불량률·처리시간·NPS)', tag: 't-ops', tagName: '운영', week: '7월', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
-      { id: 'c24', title: '4~5호 파트너 모집 지속', tag: 't-partner', tagName: '파트너', week: '7월', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
-      { id: 'c25', title: 'B2B 샘플 영업 1라운드 (3~5곳 접촉)', tag: 't-biz', tagName: '비즈', week: '7월', assignee: 'a-dir', assigneeName: '장보길', initCol: '할 일' },
-      { id: 'c26', title: '월 50만원 수익 달성 확인', tag: 't-biz', tagName: '비즈', week: '7월말', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c22', title: '스토어 주문 → 파트너 라우팅 시작', tag: 't-ops', tagName: '운영', week: 'W5', dateFrom: '2026-07-01', dateTo: '2026-07-06', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c23', title: 'KPI 측정 시작 (불량률·처리시간·NPS)', tag: 't-ops', tagName: '운영', week: 'W5', dateFrom: '2026-07-01', dateTo: '2026-07-06', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
+      { id: 'c24', title: '4~5호 파트너 모집 지속', tag: 't-partner', tagName: '파트너', week: 'W6', dateFrom: '2026-07-07', dateTo: '2026-07-13', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
+      { id: 'c25', title: 'B2B 샘플 영업 1라운드 (3~5곳 접촉)', tag: 't-biz', tagName: '비즈', week: 'W6', dateFrom: '2026-07-07', dateTo: '2026-07-13', assignee: 'a-dir', assigneeName: '장보길', initCol: '할 일' },
+      { id: 'c26', title: '월 50만원 수익 달성 확인', tag: 't-biz', tagName: '비즈', week: 'W8', dateFrom: '2026-07-21', dateTo: '2026-07-31', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
     ]
   },
   {
@@ -505,14 +504,14 @@ const SECTIONS = [
     label: '8~9월 · 운영 안정화 + 10월 론칭 준비',
     note: '— 파트너 10명 목표',
     cards: [
-      { id: 'c27', title: '파트너 6~8호 계약', tag: 't-partner', tagName: '파트너', week: '8월', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
-      { id: 'c28', title: 'B2B 수주 1건 이상', tag: 't-biz', tagName: '비즈', week: '8월', assignee: 'a-dir', assigneeName: '장보길', initCol: '할 일' },
-      { id: 'c29', title: '추석 기획전 상품 등록·오픈', tag: 't-store', tagName: '스토어', week: '8월', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c30', title: '크라우드펀딩 기획안 초안', tag: 't-biz', tagName: '비즈', week: '8월말', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c31', title: '파트너 9~10호 계약 완료', tag: 't-partner', tagName: '파트너', week: '9월', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
-      { id: 'c32', title: '10월 론칭용 외부 공개 홍보자료 완성', tag: 't-doc', tagName: '문서', week: '9월', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c33', title: '크라우드펀딩 기획안 완성', tag: 't-biz', tagName: '비즈', week: '9월', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c34', title: '10월 론칭 체크리스트 완성', tag: 't-launch', tagName: '론칭', week: '9월말', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
+      { id: 'c27', title: '파트너 6~8호 계약', tag: 't-partner', tagName: '파트너', week: '8월 전반', dateFrom: '2026-08-01', dateTo: '2026-08-17', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
+      { id: 'c28', title: 'B2B 수주 1건 이상', tag: 't-biz', tagName: '비즈', week: '8월 전반', dateFrom: '2026-08-01', dateTo: '2026-08-17', assignee: 'a-dir', assigneeName: '장보길', initCol: '할 일' },
+      { id: 'c29', title: '추석 기획전 상품 등록·오픈', tag: 't-store', tagName: '스토어', week: '8월 전반', dateFrom: '2026-08-01', dateTo: '2026-08-17', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c30', title: '크라우드펀딩 기획안 초안', tag: 't-biz', tagName: '비즈', week: '8월 후반', dateFrom: '2026-08-18', dateTo: '2026-08-31', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c31', title: '파트너 9~10호 계약 완료', tag: 't-partner', tagName: '파트너', week: '9월 전반', dateFrom: '2026-09-01', dateTo: '2026-09-14', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
+      { id: 'c32', title: '10월 론칭용 외부 공개 홍보자료 완성', tag: 't-doc', tagName: '문서', week: '9월 전반', dateFrom: '2026-09-01', dateTo: '2026-09-14', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c33', title: '크라우드펀딩 기획안 완성', tag: 't-biz', tagName: '비즈', week: '9월 전반', dateFrom: '2026-09-01', dateTo: '2026-09-14', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c34', title: '10월 론칭 체크리스트 완성', tag: 't-launch', tagName: '론칭', week: '9월 후반', dateFrom: '2026-09-15', dateTo: '2026-09-30', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
     ]
   },
   {
@@ -520,10 +519,10 @@ const SECTIONS = [
     label: '10월 · 정식 론칭',
     note: '',
     cards: [
-      { id: 'c35', title: '플랫폼 소프트 론칭 — 외부 공개', tag: 't-launch', tagName: '론칭', week: '10/1', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
-      { id: 'c36', title: '론칭 프로모션 오픈', tag: 't-store', tagName: '스토어', week: '10월', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c37', title: '크라우드펀딩 캠페인 오픈', tag: 't-biz', tagName: '비즈', week: '10월', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
-      { id: 'c38', title: 'H2 실적 트래킹 — 목표 대비 갭', tag: 't-biz', tagName: '비즈', week: '10월말', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
+      { id: 'c35', title: '플랫폼 소프트 론칭 — 외부 공개', tag: 't-launch', tagName: '론칭', week: '10/1', dateFrom: '2026-10-01', dateTo: '2026-10-05', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
+      { id: 'c36', title: '론칭 프로모션 오픈', tag: 't-store', tagName: '스토어', week: '10월', dateFrom: '2026-10-01', dateTo: '2026-10-12', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c37', title: '크라우드펀딩 캠페인 오픈', tag: 't-biz', tagName: '비즈', week: '10월', dateFrom: '2026-10-01', dateTo: '2026-10-12', assignee: 'a-jh', assigneeName: '정주현', initCol: '할 일' },
+      { id: 'c38', title: 'H2 실적 트래킹 — 목표 대비 갭', tag: 't-biz', tagName: '비즈', week: '10월말', dateFrom: '2026-10-13', dateTo: '2026-10-31', assignee: 'a-both', assigneeName: '공동', initCol: '할 일' },
     ]
   }
 ];
@@ -660,6 +659,60 @@ function createCardEl(card, currentStatus) {
   return el;
 }
 
+// ── 이번주 배너 렌더링 ──
+function renderUrgentBanner() {
+  const banner = document.getElementById('urgent-banner');
+  const allCards = SECTIONS.flatMap(s => s.cards);
+
+  // 이번주에 해당하는 카드만 (완료 제외)
+  const thisWeekCards = allCards.filter(c =>
+    c.dateFrom && c.dateTo &&
+    isThisWeek(c.dateFrom, c.dateTo) &&
+    getCardCol(c.id, c.initCol) !== '완료'
+  );
+
+  const { mon, sun } = getThisWeekRange();
+  const fmtShort = d => `${d.getMonth()+1}/${d.getDate()}`;
+  const rangeStr = `${fmtShort(mon)}–${fmtShort(sun)}`;
+
+  if (thisWeekCards.length === 0) {
+    banner.innerHTML = `
+      <div class="urgent-header">
+        <span class="urgent-badge">📋 이번주</span>
+        <span class="urgent-title">${rangeStr} — 이번주 예정된 작업이 없거나 모두 완료됐어요</span>
+      </div>`;
+    return;
+  }
+
+  // 담당자별로 그룹핑
+  const groups = {};
+  thisWeekCards.forEach(c => {
+    const key = c.assigneeName;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(c);
+  });
+
+  const icons = { '정주현': '👤', '장보길': '👤', '공동': '🤝' };
+
+  const cardsHtml = Object.entries(groups).map(([name, cards]) => `
+    <div class="urgent-card">
+      <div class="urgent-card-title">${icons[name] || '👤'} ${name}</div>
+      <ul>
+        ${cards.map(c => `<li><span class="tag ${c.tag}" style="font-size:9px;padding:1px 5px;margin-right:4px">${c.tagName}</span>${c.title}</li>`).join('')}
+      </ul>
+    </div>
+  `).join('');
+
+  banner.innerHTML = `
+    <div class="urgent-header">
+      <span class="urgent-badge">⚡ 이번주 필수</span>
+      <span class="urgent-title">${rangeStr} · ${thisWeekCards.length}개 항목</span>
+      <span class="urgent-sub">할 일 + 진행중 기준</span>
+    </div>
+    <div class="urgent-grid">${cardsHtml}</div>
+  `;
+}
+
 // ── 날짜 표시 ──
 const now = new Date();
 const fmt = d => d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -668,6 +721,7 @@ document.getElementById('footer-date').textContent = 'Updated ' + fmt(now);
 
 // ── 초기 렌더 ──
 renderBoard();
+renderUrgentBanner();
 </script>
 </body>
 </html>
